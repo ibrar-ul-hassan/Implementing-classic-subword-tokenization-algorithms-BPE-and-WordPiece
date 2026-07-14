@@ -1,45 +1,13 @@
-"""
-WordPiece Trainer and Tokenizer
-Reference: Schuster & Nakajima (2012), used in BERT
-
-Two implementations:
-  train()      — naive version (simple, educational, slow)
-  train_fast() — optimized version (inverse index + score caching)
-
-Tie-breaking strategy:
-  When multiple pairs share the same score, we break ties
-  lexicographically (alphabetical order of the pair).
-  This ensures naive and fast produce identical vocabularies.
-"""
 from collections import defaultdict
 import heapq
 import json
 import time
-
 
 # ============================================================
 # SHARED UTILITIES
 # ============================================================
 
 def tokenize_word(word, wp_vocab):
-    """
-    Tokenize using longest-match-first on vocabulary.
-
-    Unlike BPE which replays rules, WordPiece only needs
-    the final vocabulary — no merge rules required.
-
-    Ambiguity resolution: greedy longest match from left to right.
-    Always picks the longest possible token at each position.
-    If no match found at any position → entire word = [UNK].
-
-    Example (vocab has "spiel", "##en"):
-        "spielen"
-        → try "spielen" → not in vocab
-        → try "spiele"  → not in vocab
-        → try "spiel"   → ✅ found, remaining = "en"
-        → try "##en"    → ✅ found
-        → result: ["spiel", "##en"]
-    """
     tokens    = []
     remaining = word
 
@@ -78,15 +46,15 @@ def save(wp_vocab, merge_log, vocab_path, merge_log_path):
              for p, s, m in merge_log],
             f, ensure_ascii=False, indent=2
         )
-    print(f"✅ Saved {len(wp_vocab):,} tokens      → {vocab_path}")
-    print(f"✅ Saved {len(merge_log):,} log entries → {merge_log_path}")
+    print(f" Saved {len(wp_vocab):,} tokens      → {vocab_path}")
+    print(f" Saved {len(merge_log):,} log entries → {merge_log_path}")
 
 
 def load(vocab_path):
     """Load vocabulary from disk."""
     with open(vocab_path, 'r', encoding='utf-8') as f:
         wp_vocab = set(json.load(f))
-    print(f"✅ Loaded {len(wp_vocab):,} vocab tokens")
+    print(f" Loaded {len(wp_vocab):,} vocab tokens")
     return wp_vocab
 
 
@@ -106,11 +74,7 @@ def _get_vocab(word_freq):
     return vocab
 
 
-def _compute_pair_scores(vocab):
-    """
-    Compute score(A,B) = freq(AB) / (freq(A) × freq(B))
-    for all adjacent pairs.
-    """
+def _compute_pair_scores(vocab, min_pair_freq=0):
     letter_freqs = defaultdict(int)
     pair_freqs   = defaultdict(int)
 
@@ -127,6 +91,7 @@ def _compute_pair_scores(vocab):
     return {
         pair: freq / (letter_freqs[pair[0]] * letter_freqs[pair[1]])
         for pair, freq in pair_freqs.items()
+        if freq >= min_pair_freq
     }
 
 
@@ -150,18 +115,7 @@ def _merge_pair(best_pair, vocab):
     return new_vocab
 
 
-def train(word_freq, vocab_size, verbose=True):
-    """
-    NAIVE WordPiece Training.
-
-    Bottleneck: recomputes ALL scores from scratch every step.
-    Time complexity: O(V × N)
-
-    Tie-breaking: lexicographic on (score, pair[0], pair[1])
-    guarantees identical output to train_fast().
-
-    Returns: vocab, wp_vocab, merge_log
-    """
+def train(word_freq, vocab_size, min_pair_freq=0, verbose=True):
     start_time = time.time()
     vocab      = _get_vocab(word_freq)
 
@@ -183,19 +137,12 @@ def train(word_freq, vocab_size, verbose=True):
               f"Target: {vocab_size} | Merges: {num_merges}")
 
     for step in range(num_merges):
-        scores = _compute_pair_scores(vocab)
+        scores = _compute_pair_scores(vocab, min_pair_freq=min_pair_freq)
         if not scores:
             break
-
-        # ── Deterministic tie-breaking ──
-        # Primary:   highest score
-        # Secondary: alphabetical order of pair[0]
-        # Tertiary:  alphabetical order of pair[1]
-        # Find the highest score
+          
         best_score = max(scores.values())
-        # Among ALL pairs with that score, pick lexicographically SMALLEST
-        # This matches the heap behaviour in train_fast()
-        # Round to 10 decimal places to avoid float precision mismatches
+
         candidates = [p for p, s in scores.items()
                       if round(s, 10) == round(best_score, 10)]
         best_pair  = min(candidates)
@@ -216,7 +163,7 @@ def train(word_freq, vocab_size, verbose=True):
 
     elapsed = time.time() - start_time
     if verbose:
-        print(f"\n✅ NAIVE WP done in {elapsed:.2f}s | "
+        print(f"\n NAIVE WP done in {elapsed:.2f}s | "
               f"Vocab: {len(wp_vocab):,} | "
               f"Merges: {len(merge_log):,}")
 
@@ -228,26 +175,7 @@ def train(word_freq, vocab_size, verbose=True):
 # Uses inverse index + incremental score updates
 # ============================================================
 
-def train_fast(word_freq, vocab_size, verbose=True):
-    """
-    FAST WordPiece Training.
-
-    Key optimizations:
-    1. INVERSE INDEX: only recount scores for affected words
-    2. INCREMENTAL letter_freqs: update only changed tokens
-    3. PRIORITY QUEUE with lazy deletion: O(log n) best pair access
-
-    Tie-breaking: heap entries are (-score, pair[0], pair[1])
-    so pairs with equal scores are ordered alphabetically.
-    This matches the naive implementation exactly.
-
-    Note on score staleness:
-    Scores depend on letter_freqs which change after every merge.
-    We handle this via lazy deletion — recompute score on pop
-    and skip if it no longer matches the heap entry.
-
-    Returns: vocab, wp_vocab, merge_log
-    """
+def train_fast(word_freq, vocab_size, min_pair_freq=0, verbose=True):
     start_time = time.time()
     vocab      = _get_vocab(word_freq)
 
@@ -291,15 +219,15 @@ def train_fast(word_freq, vocab_size, verbose=True):
 
     # ── Step 3: Score function + initial heap ──
     def score(pair):
+        pf = pair_freqs.get(pair, 0)
+        if pf < min_pair_freq:        # frequency floor (see module docstring)
+            return 0.0
         pa = letter_freqs.get(pair[0], 0)
         pb = letter_freqs.get(pair[1], 0)
         if pa == 0 or pb == 0:
             return 0.0
-        return pair_freqs.get(pair, 0) / (pa * pb)
+        return pf / (pa * pb)
 
-    # Entry: (-score, pair[0], pair[1])
-    # Negated score → max-heap via Python's min-heap
-    # pair[0], pair[1] → deterministic tie-breaking
     heap = []
     for pair in pair_freqs:
         s = score(pair)
@@ -318,8 +246,9 @@ def train_fast(word_freq, vocab_size, verbose=True):
             pair          = (p0, p1)
             current_score = score(pair)
 
-            # Skip stale entries
             if abs(-neg_s - current_score) > 1e-10:
+                if current_score > 0:
+                    heapq.heappush(heap, (-current_score, p0, p1))
                 continue
             if current_score <= 0:
                 continue
@@ -400,7 +329,7 @@ def train_fast(word_freq, vocab_size, verbose=True):
 
     elapsed = time.time() - start_time
     if verbose:
-        print(f"\n✅ FAST WP done in {elapsed:.2f}s | "
+        print(f"\n FAST WP done in {elapsed:.2f}s | "
               f"Vocab: {len(wp_vocab):,} | "
               f"Merges: {len(merge_log):,}")
 

@@ -1,133 +1,137 @@
 {
-  "vocab_sizes_tested": [
-    1000,
-    5000,
-    10000
-  ],
-  "length_results": {
-    "1000": {
-      "bpe_avg": 15.8,
-      "wp_avg": 45.4,
-      "bpe_time": 12.10139536857605,
-      "wp_time": 2.325249195098877
-    },
+  "speed_sweep": {
     "5000": {
-      "bpe_avg": 10.0,
-      "wp_avg": 31.2,
-      "bpe_time": 14.165088653564453,
-      "wp_time": 4.287527799606323
+      "bpe_naive": 14.771109580993652,
+      "bpe_fast": 0.32397890090942383,
+      "bpe_speedup": 45.59281341942473,
+      "wp_naive": 34.45210337638855,
+      "wp_fast": 0.16776180267333984,
+      "wp_speedup": 205.36321634235495
     },
     "10000": {
-      "bpe_avg": 9.2,
-      "wp_avg": 21.2,
-      "bpe_time": 14.882385969161987,
-      "wp_time": 6.155230283737183
+      "bpe_naive": 32.5749785900116,
+      "bpe_fast": 0.8223757743835449,
+      "bpe_speedup": 39.61081977935195,
+      "wp_naive": 68.37977504730225,
+      "wp_fast": 0.26355767250061035,
+      "wp_speedup": 259.44900180109113
+    },
+    "20000": {
+      "bpe_naive": 65.12447094917297,
+      "bpe_fast": 4.2638185024261475,
+      "bpe_speedup": 15.273743690571402,
+      "wp_naive": 157.36139750480652,
+      "wp_fast": 0.5510716438293457,
+      "wp_speedup": 285.5552436182649
     }
   },
-  "morphological_evaluation": {
-    "vocab_size": 10000,
-    "bpe_exact": 3,
-    "wp_exact": 3,
-    "bpe_morph_score": 0.908,
-    "wp_morph_score": 0.5,
-    "n_test_cases": 20
+  "threshold_study": {
+    "0": {
+      "overlap": 0.555
+    },
+    "50000": {
+      "overlap": 0.872
+    },
+    "200000": {
+      "overlap": 0.948
+    },
+    "500000": {
+      "overlap": 0.939
+    }
   },
-  "oov_evaluation": {
-    "supermarktverkäuferin": {
-      "bpe": [
-        "super",
-        "markt",
-        "ver",
-        "k",
-        "äufer",
-        "in"
-      ],
-      "bpe_count": 6,
-      "wp_count": 11
+  "wp_threshold_used": 0,
+  "length_results": {
+    "1000": {
+      "bpe_avg": 10.6,
+      "wp_avg": 33.4
     },
-    "dampfschifffahrtsgesellschaft": {
-      "bpe": [
-        "dampf",
-        "schif",
-        "ff",
-        "ahr",
-        "ts",
-        "gesellschaft"
-      ],
-      "bpe_count": 6,
-      "wp_count": 8
+    "5000": {
+      "bpe_avg": 7.6,
+      "wp_avg": 28.0
     },
-    "donaudampfschifffahrt": {
-      "bpe": [
-        "donau",
-        "dampf",
-        "schifffahrt"
-      ],
-      "bpe_count": 3,
-      "wp_count": 7
+    "10000": {
+      "bpe_avg": 7.0,
+      "wp_avg": 25.2
+    }
+  },
+  "attention_cost": [
+    {
+      "vocab": 1000,
+      "algo": "BPE",
+      "tok_per_sent": 10.6,
+      "attention_cells": 112.4,
+      "relative_cost": 1.0
     },
-    "smartphone": {
-      "bpe": [
-        "s",
-        "mart",
-        "ph",
-        "one"
-      ],
-      "bpe_count": 4,
-      "wp_count": 5
+    {
+      "vocab": 1000,
+      "algo": "WP",
+      "tok_per_sent": 33.4,
+      "attention_cells": 1115.6,
+      "relative_cost": 9.928
     },
-    "cloudcomputing": {
-      "bpe": [
-        "c",
-        "lou",
-        "d",
-        "com",
-        "put",
-        "ing"
-      ],
-      "bpe_count": 6,
-      "wp_count": 6
+    {
+      "vocab": 5000,
+      "algo": "BPE",
+      "tok_per_sent": 7.6,
+      "attention_cells": 57.8,
+      "relative_cost": 0.514
     },
-    "maschinenlernalgorithmus": {
-      "bpe": [
-        "maschinen",
-        "lern",
-        "algorithmus"
-      ],
-      "bpe_count": 3,
-      "wp_count": 10
+    {
+      "vocab": 5000,
+      "algo": "WP",
+      "tok_per_sent": 28.0,
+      "attention_cells": 784.0,
+      "relative_cost": 6.978
     },
-    "tokenization": {
-      "bpe": [
-        "to",
-        "ken",
-        "iz",
-        "ation"
-      ],
-      "bpe_count": 4,
-      "wp_count": 6
+    {
+      "vocab": 10000,
+      "algo": "BPE",
+      "tok_per_sent": 7.0,
+      "attention_cells": 49.0,
+      "relative_cost": 0.436
     },
-    "unbreakability": {
-      "bpe": [
-        "un",
-        "bre",
-        "ak",
-        "ab",
-        "il",
-        "ity"
-      ],
-      "bpe_count": 6,
-      "wp_count": 7
+    {
+      "vocab": 10000,
+      "algo": "WP",
+      "tok_per_sent": 25.2,
+      "attention_cells": 635.0,
+      "relative_cost": 5.652
+    }
+  ],
+  "morphology": {
+    "n": 20,
+    "bpe_exact": 4,
+    "wp_exact": 0,
+    "bpe_morph": 0.908,
+    "wp_morph": 0.267,
+    "bpe_recon": 20,
+    "wp_recon": 20
+  },
+  "inflection_family": {
+    "n": 4,
+    "bpe_exact": 0,
+    "wp_exact": 0,
+    "bpe_morph": 0.542,
+    "wp_morph": 0.25,
+    "bpe_recon": 4,
+    "wp_recon": 4
+  },
+  "morphology_three_way": {
+    "bpe": {
+      "exact": 4.0,
+      "morph": 0.908,
+      "vocab": 10000
     },
-    "unverarbeitbarkeit": {
-      "bpe": [
-        "un",
-        "ver",
-        "arbeit",
-        "barkeit"
-      ],
-      "bpe_count": 4,
-      "wp_count": 3
+    "wp_no_threshold": {
+      "exact": 0.0,
+      "morph": 0.267,
+      "vocab": 10000
+    },
+    "wp_thresholded": {
+      "exact": 3.0,
+      "morph": 0.542,
+      "vocab": 972,
+      "threshold": 200000
     }
   }
 }
